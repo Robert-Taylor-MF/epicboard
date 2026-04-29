@@ -1,0 +1,321 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    
+    <div class="mb-4">
+        <a href="{% url 'dashboard' %}" class="text-forge-accent hover:text-white transition font-medium text-sm flex items-center gap-2">
+            <i class="ph-bold ph-arrow-left"></i> Voltar à Taverna
+        </a>
+    </div>
+
+    <!-- Main Glass Panel -->
+    <div class="glass-panel items-start rounded-2xl shadow-xl overflow-hidden backdrop-blur-xl">
+        <div class="bg-black/30 px-6 py-4 flex justify-between items-center border-b border-white/10">
+            <h1 class="text-2xl font-bold flex items-center gap-3">
+                <i class="ph-fill ph-sword text-forge-accent text-3xl"></i>
+                <span class="text-white drop-shadow-[0_0_5px_rgba(255,255,255,0.4)]">{{ tarefa.titulo }}</span>
+            </h1>
+            <span class="text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-forge-900 border border-white/10 shadow-inner">
+                {{ tarefa.categoria.nome }}
+            </span>
+        </div>
+        
+        <div class="p-6 grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Col (Lore / Forms) -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <form method="POST" action="{% url 'detalhe_tarefa' tarefa.id %}" id="mainForm">
+                    {% csrf_token %}
+                    
+                    <div class="mb-5">
+                       <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Editar Mote</label>
+                       <input type="text" name="titulo" value="{{ tarefa.titulo }}" class="w-full bg-forge-900/50 backdrop-blur-sm border border-white/10 rounded-lg p-3 text-lg font-bold text-white focus:outline-none focus:border-white shadow-inner">
+                    </div>
+
+                    <h2 class="text-sm font-black text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-2 mt-4">
+                        <i class="ph-fill ph-book-open text-lg"></i> Lore (Anotações Técnicas)
+                    </h2>
+                    <textarea name="descricao" rows="6" class="w-full bg-forge-900/50 backdrop-blur-sm border border-white/10 rounded-lg p-4 text-gray-200 focus:outline-none focus:border-forge-accent focus:ring-1 focus:ring-forge-accent transition-all resize-y shadow-inner" placeholder="Digite os diários de bordo deste troubleshoot ou projeto aqui...">{% if tarefa.descricao %}{{ tarefa.descricao }}{% endif %}</textarea>
+                    
+                    <div class="grid grid-cols-2 gap-5 mt-6">
+                        <div>
+                            <label class="block text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Status da Quest</label>
+                            <select name="status" class="w-full bg-forge-900/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-forge-accent font-bold shadow-inner transition-colors">
+                                {% for key, value in tarefa.STATUS_CHOICES %}
+                                    <option value="{{ key }}" {% if tarefa.status == key %}selected{% endif %}>{{ value }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Prioridade</label>
+                            <select name="prioridade" class="w-full bg-forge-900/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-forge-accent shadow-inner transition-colors">
+                                <option value="BAIXA" {% if tarefa.prioridade == 'BAIXA' %}selected{% endif %}>Baixa</option>
+                                <option value="MEDIA" {% if tarefa.prioridade == 'MEDIA' %}selected{% endif %}>Média</option>
+                                <option value="ALTA" {% if tarefa.prioridade == 'ALTA' %}selected{% endif %}>Alta</option>
+                                <option value="URGENTE" {% if tarefa.prioridade == 'URGENTE' %}selected{% endif %}>Urgente / Crítica</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Categoria</label>
+                            <select name="categoria_id" class="w-full bg-forge-900/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-forge-accent shadow-inner transition-colors">
+                                {% for cat in categorias %}
+                                    <option value="{{ cat.id }}" {% if tarefa.categoria.id == cat.id %}selected{% endif %}>{{ cat.nome }} ({{ cat.xp_recompensa_base }} XP)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Epic Parente</label>
+                            <select name="campanha_id" class="w-full bg-blue-900/40 border border-blue-500/30 rounded-lg px-3 py-2 text-sm text-blue-300 focus:outline-none focus:border-blue-400 shadow-inner transition-colors">
+                                <option value="">--- Nenhuma ---</option>
+                                {% for camp in campanhas %}
+                                    <option value="{{ camp.id }}" {% if tarefa.campanha_id == camp.id %}selected{% endif %}>{{ camp.titulo }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-5">
+                        <label class="block text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest mb-1.5">Prazo de Conclusão (Cronologia)</label>
+                        <input type="datetime-local" name="prazo" value="{{ tarefa.prazo|date:'Y-m-d\TH:i' }}" class="w-full bg-forge-900/50 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-forge-accent shadow-inner transition-colors">
+                    </div>
+                </form>
+
+                <!-- Sub Quests Section -->
+                <div class="mt-8 border-t border-white/10 pt-6">
+                    <div class="flex justify-between items-end mb-4">
+                        <h2 class="text-sm font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                            <i class="ph-fill ph-check-square-offset text-lg"></i> Checklists / Sub-Quests
+                        </h2>
+                        <span class="text-xs font-bold text-forge-accent">{{ tarefa.get_progresso_checklist }}% Concluído</span>
+                    </div>
+
+                    <!-- Progresso visual -->
+                    <div class="w-full bg-forge-900 rounded-full h-1.5 mb-4 shadow-inner overflow-hidden">
+                        <div class="bg-forge-accent h-1.5 rounded-full progress-bar-transition glow-accent" style="width: {{ tarefa.get_progresso_checklist }}%"></div>
+                    </div>
+
+                    <div class="space-y-3 mb-4">
+                        {% for sq in tarefa.subquests.all %}
+                        <div class="flex gap-2 items-center glass-card px-3 py-2 rounded group border border-white/5 relative hover:border-white/20 transition-all">
+                            
+                            <!-- Toggle Status Form -->
+                            <form method="POST" class="flex gap-2 items-center flex-1 w-full">
+                                {% csrf_token %}
+                                <input type="hidden" name="toggle_subquest" value="{{ sq.id }}">
+                                <button type="submit" class="text-xl {% if sq.concluida %}text-forge-success{% else %}text-gray-500 hover:text-white group-hover:scale-110{% endif %} transition">
+                                    <i class="ph-bold {% if sq.concluida %}ph-check-square{% else %}ph-square{% endif %}"></i>
+                                </button>
+                                <span class="text-sm {% if sq.concluida %}line-through text-gray-500{% else %}text-white{% endif %} flex-1">{{ sq.titulo }}</span>
+                            </form>
+
+                            <!-- Edit and Delete Actions -->
+                            <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+                                <button type="button" onclick="const p = prompt('Editar subquest:', '{{ sq.titulo|escapejs }}'); if(p){ document.getElementById('edit_q_id_{{ sq.id }}').value = p; document.getElementById('form_edit_{{ sq.id }}').submit(); }" class="text-gray-400 hover:text-blue-400 p-1">
+                                    <i class="ph-bold ph-pencil-simple"></i>
+                                </button>
+                                
+                                <form method="POST" action="{% url 'detalhe_tarefa' tarefa.id %}" onsubmit="return confirm('Destruir esta subquest definitivamente?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="remove_subquest" value="{{ sq.id }}">
+                                    <button type="submit" class="text-gray-400 hover:text-red-500 p-1">
+                                        <i class="ph-bold ph-trash"></i>
+                                    </button>
+                                </form>
+                                
+                                <!-- Hidden Form for Edit Submission -->
+                                <form method="POST" action="{% url 'detalhe_tarefa' tarefa.id %}" id="form_edit_{{ sq.id }}" class="hidden">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="edit_subquest" value="{{ sq.id }}">
+                                    <input type="hidden" name="titulo_editado" id="edit_q_id_{{ sq.id }}" value="">
+                                </form>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-xs text-gray-500 italic p-3 bg-white/5 border border-white/5 rounded text-center">Nenhuma subquest atribuída a esta missão ainda.</p>
+                        {% endfor %}
+                    </div>
+
+                    <form method="POST" class="flex gap-2">
+                        {% csrf_token %}
+                        <input type="hidden" name="add_subquest" value="1">
+                        <input type="text" name="titulo_subquest" required placeholder="Nova subquest..." class="w-full bg-forge-900/50 border border-white/10 rounded-lg px-4 py-2 text-sm text-white focus:outline-none focus:border-white shadow-inner">
+                        <button type="submit" class="bg-white/10 hover:bg-white/20 border border-white/10 px-4 py-2 rounded-lg text-white font-bold transition text-sm whitespace-nowrap">
+                            <i class="ph-bold ph-plus"></i> Adicionar
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Right Col (Pomodoro / Meta Info) -->
+            <div class="flex flex-col gap-6">
+                <!-- Meta Glass Card -->
+                <div class="glass-card rounded-xl p-5 shadow-lg border-t-2 border-t-forge-accent">
+                    <p class="text-xs text-gray-400 mb-1">XP Associado</p>
+                    <p class="text-3xl font-black text-forge-success mb-5 drop-shadow-[0_0_8px_rgba(16,185,129,0.3)]">+{{ tarefa.xp_recompensa }}</p>
+
+                    <p class="text-xs text-gray-400 mb-1">Status Atual</p>
+                    <div class="inline-block bg-white/10 px-3 py-1 rounded border border-white/5 text-xs font-bold text-forge-accent uppercase mb-6">{{ tarefa.get_status_display }}</div>
+
+                    <button type="submit" form="mainForm" class="w-full bg-forge-accent hover:bg-yellow-600 text-white font-bold py-2.5 px-4 rounded-lg transition-all glow-accent hover-glow-accent flex items-center justify-center gap-2 text-sm shadow-md hover:shadow-lg">
+                        <i class="ph-bold ph-floppy-disk text-base"></i> Gravar Alterações
+                    </button>
+                    
+                    <p class="text-[0.65rem] text-gray-500 mt-4 text-center">Criada: {{ tarefa.data_criacao|date:"d M Y, H:i" }}</p>
+                </div>
+
+                <!-- Pomodoro / Focus Tracker Panel -->
+                <div class="glass-card rounded-xl p-5 shadow-lg relative overflow-hidden group border-t-2 border-t-blue-500">
+                    <div class="absolute -right-6 -top-6 text-8xl text-blue-500/10 transition-transform duration-700 select-none pointer-events-none" id="pomodoroIconBg">
+                        <i class="ph-fill ph-timer"></i>
+                    </div>
+                    
+                    <h2 class="text-sm font-black text-blue-400 uppercase tracking-widest relative z-10 mb-4 flex items-center gap-2">
+                        <i class="ph-fill ph-hourglass-high"></i> Focus Tracker
+                    </h2>
+                    
+                    <div class="flex flex-col items-center justify-center gap-2 mb-6 relative z-10">
+                        <span class="text-5xl font-black font-mono tracking-wider tabular-nums text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]" id="timerDisplay">00:00</span>
+                        <span class="text-[0.65rem] text-gray-400 font-bold uppercase tracking-widest" id="timerStatusLabel">Aguardando Início</span>
+                    </div>
+
+                    <div class="flex gap-2 relative z-10 mb-6">
+                        <button id="btnStart" type="button" class="flex-1 bg-forge-success/20 hover:bg-forge-success/40 border border-forge-success/50 text-forge-success font-bold py-2 rounded-lg transition flex items-center justify-center gap-2">
+                            <i class="ph-fill ph-play text-lg"></i> Focar
+                        </button>
+                        <button id="btnPause" type="button" class="flex-1 bg-yellow-500/20 hover:bg-yellow-500/40 border border-yellow-500/50 text-yellow-500 font-bold py-2 rounded-lg transition items-center justify-center gap-2 hidden">
+                            <i class="ph-fill ph-pause text-lg"></i> Pausar
+                        </button>
+                        <button id="btnStop" type="button" class="w-14 bg-red-500/20 hover:bg-red-500/40 border border-red-500/50 text-red-500 font-bold py-2 rounded-lg transition items-center justify-center hidden">
+                            <i class="ph-bold ph-stop text-lg"></i>
+                        </button>
+                    </div>
+
+                    <div class="border-t border-white/10 pt-4 relative z-10">
+                        <div class="flex justify-between items-center bg-black/20 p-2 rounded border border-white/5">
+                            <span class="text-xs text-blue-400 font-bold uppercase"><i class="ph-fill ph-clock"></i> Salvo na Base:</span>
+                            <span class="text-sm font-black text-white px-2 rounded">{{ tarefa.tempo_gasto_minutos }} min</span>
+                        </div>
+                    </div>
+
+                    <!-- Hidden Form to save Pomodoro time -->
+                    <form id="formSaveTime" method="POST">
+                        {% csrf_token %}
+                        <input type="hidden" name="add_tempo" id="add_tempo_input" value="0">
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Pomodoro Engine JS
+    let timerInterval = null;
+    let secondsElapsed = 0;
+    
+    const display = document.getElementById('timerDisplay');
+    const labelStatus = document.getElementById('timerStatusLabel');
+    const bgIcon = document.getElementById('pomodoroIconBg');
+    
+    const btnStart = document.getElementById('btnStart');
+    const btnPause = document.getElementById('btnPause');
+    const btnStop = document.getElementById('btnStop');
+    const formSaveTime = document.getElementById('formSaveTime');
+    const inputTempo = document.getElementById('add_tempo_input');
+
+    function updateDisplay() {
+        const m = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+        const s = (secondsElapsed % 60).toString().padStart(2, '0');
+        display.textContent = `${m}:${s}`;
+    }
+
+    btnStart.addEventListener('click', () => {
+        btnStart.classList.add('hidden');
+        btnStart.classList.remove('flex');
+        
+        btnPause.classList.remove('hidden');
+        btnPause.classList.add('flex');
+        btnStop.classList.remove('hidden');
+        btnStop.classList.add('flex');
+        
+        labelStatus.textContent = "Sessão Foco Ativa";
+        labelStatus.classList.add('text-forge-success');
+        bgIcon.classList.add('scale-110');
+        bgIcon.classList.replace('text-blue-500/10', 'text-forge-success/10');
+        
+        timerInterval = setInterval(() => {
+            secondsElapsed++;
+            updateDisplay();
+        }, 1000);
+    });
+
+    btnPause.addEventListener('click', () => {
+        clearInterval(timerInterval);
+        
+        btnStart.classList.remove('hidden');
+        btnStart.classList.add('flex');
+        
+        btnPause.classList.add('hidden');
+        btnPause.classList.remove('flex');
+        
+        labelStatus.textContent = "Sessão Pausada";
+        labelStatus.classList.remove('text-forge-success');
+        labelStatus.classList.add('text-yellow-500');
+        bgIcon.classList.remove('scale-110');
+        bgIcon.classList.replace('text-forge-success/10', 'text-yellow-500/10');
+    });
+
+    btnStop.addEventListener('click', () => {
+        clearInterval(timerInterval);
+        const calcMinutes = Math.floor(secondsElapsed / 60);
+        
+        if (calcMinutes > 0) {
+            Swal.fire({
+                title: 'Sessão Finalizada!',
+                text: `Deseja consolidar ${calcMinutes} minutos trabalhados na Quest?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#F59E0B',
+                cancelButtonColor: '#4B5563',
+                confirmButtonText: 'Sim, registrar',
+                background: '#1f2937', color: '#fff'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    inputTempo.value = calcMinutes;
+                    formSaveTime.submit();
+                } else {
+                    resetTimerUI();
+                }
+            });
+        } else {
+            Swal.fire({
+                title: 'Sessão muito curta',
+                text: 'Você focou por menos de 1 minuto. Não será contabilizado.',
+                icon: 'info',
+                background: '#1f2937', color: '#fff'
+            });
+            resetTimerUI();
+        }
+    });
+
+    function resetTimerUI() {
+        secondsElapsed = 0;
+        updateDisplay();
+        
+        btnStart.classList.remove('hidden');
+        btnStart.classList.add('flex');
+        
+        btnPause.classList.add('hidden');
+        btnPause.classList.remove('flex');
+        btnStop.classList.add('hidden');
+        btnStop.classList.remove('flex');
+        
+        labelStatus.textContent = "Aguardando Início";
+        labelStatus.className = "text-[0.65rem] text-gray-400 font-bold uppercase tracking-widest";
+        bgIcon.className = "absolute -right-6 -top-6 text-8xl text-blue-500/10 transition-transform duration-700 select-none pointer-events-none";
+    }
+</script>
+{% endblock %}

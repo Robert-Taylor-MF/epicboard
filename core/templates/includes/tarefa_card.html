@@ -1,0 +1,56 @@
+<div class="glass-card cursor-grab group transition duration-300 rounded-lg p-3 shadow-md flex flex-col {% if tarefa.is_enferrujada %}border-red-500/50 shadow-[0_0_8px_rgba(239,68,68,0.3)]{% endif %}" data-id="{{ tarefa.id }}">
+    <div class="flex flex-wrap gap-1 mb-2">
+        <span class="text-[0.60rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-forge-900 border border-forge-700 text-gray-300">
+            {{ tarefa.categoria.nome }}
+        </span>
+        {% if tarefa.prioridade == 'URGENTE' %}
+        <span class="text-[0.60rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-red-900/40 border border-red-500/30 text-red-400">
+            <i class="ph-bold ph-warning-circle"></i> Urgente
+        </span>
+        {% elif tarefa.prioridade == 'ALTA' %}
+        <span class="text-[0.60rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-orange-900/40 border border-orange-500/30 text-orange-400">
+            <i class="ph-bold ph-arrow-up"></i> Alta
+        </span>
+        {% elif tarefa.prioridade == 'MEDIA' %}
+        <span class="text-[0.60rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-gray-800/40 border border-gray-500/30 text-gray-400">
+            <i class="ph-bold ph-minus"></i> Média
+        </span>
+        {% elif tarefa.prioridade == 'BAIXA' %}
+        <span class="text-[0.60rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-900/40 border border-blue-500/30 text-blue-400">
+            <i class="ph-bold ph-arrow-down"></i> Baixa
+        </span>
+        {% endif %}
+        {% if tarefa.campanha %}
+        <span class="text-[0.60rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-900/40 border border-blue-500/30 text-blue-300">
+            <i class="ph-bold ph-flag"></i> {{ tarefa.campanha.titulo }}
+        </span>
+        {% endif %}
+        {% if tarefa.is_enferrujada %}
+        <span class="text-[0.60rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-red-900/40 border border-red-500/30 text-red-400 hint--top" aria-label="Quest estagnada por mais de 3 dias">
+            <i class="ph-bold ph-warning"></i> Enferrujada
+        </span>
+        {% endif %}
+    </div>
+    
+    <div class="flex justify-between items-start mb-2">
+        <span class="text-[0.65rem] font-bold text-forge-success bg-forge-success/10 px-1.5 py-0.5 rounded group-hover:bg-forge-accent/20 group-hover:text-forge-accent transition">
+            +{{ tarefa.xp_recompensa }} XP
+        </span>
+    </div>
+    
+    <a href="{% url 'detalhe_tarefa' tarefa.id %}" class="block mt-1">
+        <h3 class="font-bold text-sm leading-tight text-white group-hover:text-forge-accent transition">{{ tarefa.titulo }}</h3>
+        <p class="text-xs text-gray-400 mt-1 line-clamp-2">{% if tarefa.descricao %}{{ tarefa.descricao }}{% else %}<i class="opacity-50">Sem lore associada...</i>{% endif %}</p>
+    </a>
+    
+    <div class="flex justify-between items-center border-t border-white/10 pt-2 mt-2">
+        <div class="flex items-center gap-1">
+            {% if tarefa.responsavel.foto_perfil %}
+                <img src="{{ tarefa.responsavel.foto_perfil.url }}" class="w-5 h-5 rounded-full object-cover">
+            {% else %}
+                <i class="ph-fill ph-user-circle text-gray-500 text-lg"></i>
+            {% endif %}
+        </div>
+        <span class="text-[0.65rem] text-gray-500">{{ tarefa.data_criacao|date:"d/m" }}</span>
+    </div>
+</div>

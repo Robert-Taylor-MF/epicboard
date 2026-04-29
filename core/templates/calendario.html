@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="mb-4">
+        <a href="{% url 'dashboard' %}" class="text-forge-accent hover:text-white transition font-medium text-sm flex items-center gap-2">
+            <i class="ph-bold ph-arrow-left"></i> O Trono do Calendário
+        </a>
+    </div>
+
+    <div class="glass-panel border border-white/10 rounded-2xl shadow-2xl p-6 relative overflow-hidden backdrop-blur-xl">
+        <div class="flex justify-between items-center mb-6 border-b border-white/5 pb-4">
+            <h1 class="text-3xl font-black flex items-center gap-3 drop-shadow-[0_0_5px_rgba(255,255,255,0.3)]">
+                <i class="ph-fill ph-calendar text-yellow-500"></i> Cronologia das Quests
+            </h1>
+        </div>
+
+        <div id="calendar" class="w-full text-white bg-black/20 rounded-xl p-4 border border-white/5 shadow-inner"></div>
+    </div>
+</div>
+
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js'></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            themeSystem: 'standard',
+            headerToolbar: {
+                left: 'title',
+                right: 'prev,next today'
+            },
+            buttonText: {
+                today: 'Mês Atual'
+            },
+            dayMaxEvents: 3, // Limita a 3 eventos visíveis por dia
+            eventDisplay: 'block', // Exibe o evento como um bloco (estilo Trello) em vez de apenas um ponto
+            displayEventTime: false, // Oculta a hora exata (ex: 5:45p) para poupar espaço visual
+            events: {{ events_json|safe }},
+            eventClick: function(info) {
+                // Ao clicar, pode abrir ou seguir link. O FullCalendar já trata info.event.url
+            }
+        });
+        calendar.render();
+    });
+</script>
+
+<style>
+    /* Estilos Dark Mode nativo para FullCalendar pois ele gera um layout muito claro por padrão */
+    .fc-theme-standard .fc-scrollgrid { border-color: rgba(255,255,255,0.1) !important; }
+    .fc-theme-standard td, .fc-theme-standard th { border-color: rgba(255,255,255,0.05) !important; }
+    .fc-col-header-cell-cushion { color: #9ca3af !important; text-transform: uppercase; font-size: 0.8rem; font-weight: bold; }
+    .fc-daygrid-day-number { color: #d1d5db !important; font-weight: bold; }
+    .fc-event { border: none !important; border-radius: 4px; padding: 2px 4px; font-weight: bold; font-size: 0.75rem; box-shadow: 0 0 5px rgba(0,0,0,0.5); border-left: 2px solid white !important; }
+    .fc-day-today { background-color: rgba(245,158,11,0.05) !important; }
+    .fc .fc-toolbar-title { font-size: 1.5rem !important; font-weight: 900 !important; color: white !important; }
+    .fc .fc-button-primary { background: #374151 !important; border: 1px solid #4b5563 !important; text-transform: uppercase; font-weight: bold; font-size: 0.8rem; transition: 0.3s; }
+    .fc .fc-button-primary:hover { background: #F59E0B !important; color: black !important; }
+    .fc .fc-button-primary:disabled { background: #1f2937 !important; color: #4b5563 !important; }
+</style>
+{% endblock %}

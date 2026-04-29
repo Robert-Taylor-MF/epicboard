@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criar Herói — A Forja TI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.0.3/src/bold/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.0.3/src/fill/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #0a0e17; }
+        @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 20px rgba(245,158,11,0.3); } 50% { box-shadow: 0 0 40px rgba(245,158,11,0.6); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center">
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-1/3 right-1/3 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-1/4 left-1/4 w-64 h-64 bg-yellow-500/5 rounded-full blur-3xl"></div>
+    </div>
+
+    <div class="relative z-10 w-full max-w-sm mx-4">
+        <div class="text-center mb-8" style="animation: float 3s ease-in-out infinite;">
+            <i class="ph-fill ph-user-circle text-6xl text-emerald-500 drop-shadow-[0_0_15px_rgba(16,185,129,0.5)]"></i>
+            <h1 class="text-3xl font-black text-white mt-3 tracking-tight">CRIAR HERÓI</h1>
+            <p class="text-xs text-gray-500 tracking-[0.2em] uppercase mt-1">Etapa 2 de 2 — Configurar perfil</p>
+        </div>
+
+        <div class="bg-gray-900/80 backdrop-blur-xl border border-white/10 rounded-2xl p-8 shadow-2xl" style="animation: pulse-glow 4s ease-in-out infinite;">
+            {% if erro %}
+            <div class="bg-red-900/50 border border-red-500/30 rounded-lg px-4 py-2 text-sm text-red-400 font-bold mb-4 flex items-center gap-2">
+                <i class="ph-bold ph-warning"></i> {{ erro }}
+            </div>
+            {% endif %}
+
+            <form method="POST" enctype="multipart/form-data" class="space-y-5">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">Nome de Herói</label>
+                    <input type="text" name="nome" required autofocus
+                        class="w-full bg-gray-800/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition"
+                        placeholder="Como você será conhecido?">
+                </div>
+
+                <!-- Avatar Upload -->
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Foto de Perfil (Opcional)</label>
+                    <div class="flex items-center gap-4">
+                        <div id="avatarPreview" class="w-20 h-20 rounded-full bg-gray-800 border-2 border-dashed border-gray-600 flex items-center justify-center overflow-hidden flex-shrink-0">
+                            <i class="ph-fill ph-user-circle text-4xl text-gray-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <input type="file" name="foto_perfil" accept="image/*" id="fotoInput"
+                                class="w-full text-xs text-gray-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-bold file:bg-gray-700 file:text-white hover:file:bg-gray-600 file:cursor-pointer cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-black py-3 rounded-lg transition-all shadow-lg hover:shadow-[0_0_25px_rgba(16,185,129,0.5)] uppercase tracking-wider text-sm">
+                    <i class="ph-bold ph-check-circle"></i> Iniciar Aventura
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('fotoInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    const preview = document.getElementById('avatarPreview');
+                    preview.innerHTML = `<img src="${ev.target.result}" class="w-full h-full object-cover">`;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    </script>
+</body>
+</html>

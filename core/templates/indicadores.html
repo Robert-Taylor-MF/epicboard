@@ -1,0 +1,283 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="mb-4">
+        <a href="{% url 'dashboard' %}" class="text-forge-accent hover:text-white transition font-medium text-sm flex items-center gap-2">
+            <i class="ph-bold ph-arrow-left"></i> Voltar à Taverna
+        </a>
+    </div>
+
+    <!-- Header -->
+    <div class="glass-panel border border-white/10 rounded-2xl shadow-2xl p-6 relative overflow-hidden backdrop-blur-xl mb-6">
+        <div class="flex justify-between items-center">
+            <h1 class="text-3xl font-black flex items-center gap-3 drop-shadow-[0_0_5px_rgba(255,255,255,0.3)]">
+                <i class="ph-fill ph-chart-bar text-purple-500"></i> O Oráculo — Indicadores
+            </h1>
+            <span class="text-xs text-gray-400 font-bold bg-black/30 px-3 py-1 rounded-full"><i class="ph-bold ph-cursor-click"></i> Clique nos cards para filtrar</span>
+        </div>
+    </div>
+
+    <!-- Mini-KPIs Row (Interativos) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="glass-panel rounded-xl p-5 border border-white/10 flex flex-col items-center justify-center text-center shadow-lg">
+            <span class="text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest mb-1">Total de Quests</span>
+            <span class="text-3xl font-black text-white">{{ total_tarefas }}</span>
+        </div>
+
+        <!-- Card: Concluídas -->
+        <div onclick="showList('concluidas')" id="card-concluidas"
+             class="glass-panel rounded-xl p-5 border-2 border-green-500/20 flex flex-col items-center justify-center text-center shadow-lg cursor-pointer transition-all duration-300 hover:border-green-400 hover:shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:scale-[1.03] active:scale-95 group">
+            <span class="text-[0.65rem] font-bold text-green-400 uppercase tracking-widest mb-1 flex items-center gap-1">
+                <i class="ph-fill ph-check-circle group-hover:animate-pulse"></i> Concluídas
+            </span>
+            <span class="text-3xl font-black text-green-400 transition group-hover:drop-shadow-[0_0_8px_rgba(16,185,129,0.6)]">{{ total_concluidas }}</span>
+        </div>
+
+        <!-- Card: Pendentes -->
+        <div onclick="showList('pendentes')" id="card-pendentes"
+             class="glass-panel rounded-xl p-5 border-2 border-blue-500/20 flex flex-col items-center justify-center text-center shadow-lg cursor-pointer transition-all duration-300 hover:border-blue-400 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)] hover:scale-[1.03] active:scale-95 group">
+            <span class="text-[0.65rem] font-bold text-blue-400 uppercase tracking-widest mb-1 flex items-center gap-1">
+                <i class="ph-fill ph-hourglass-medium group-hover:animate-pulse"></i> Pendentes
+            </span>
+            <span class="text-3xl font-black text-blue-400 transition group-hover:drop-shadow-[0_0_8px_rgba(59,130,246,0.6)]">{{ total_pendentes }}</span>
+        </div>
+
+        <!-- Card: Em Atraso -->
+        <div onclick="showList('atrasadas')" id="card-atrasadas"
+             class="glass-panel rounded-xl p-5 border-2 border-red-500/20 flex flex-col items-center justify-center text-center shadow-lg cursor-pointer transition-all duration-300 hover:border-red-400 hover:shadow-[0_0_20px_rgba(239,68,68,0.3)] hover:scale-[1.03] active:scale-95 group">
+            <span class="text-[0.65rem] font-bold text-red-400 uppercase tracking-widest mb-1 flex items-center gap-1">
+                <i class="ph-fill ph-warning group-hover:animate-pulse"></i> Em Atraso
+            </span>
+            <span class="text-3xl font-black text-red-400 transition group-hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.6)]">{{ total_atrasadas }}</span>
+        </div>
+    </div>
+
+    <!-- Quest Detail List (populated by JS on card click) -->
+    <div id="detailPanel" class="glass-panel border border-white/10 rounded-2xl shadow-2xl p-6 relative overflow-hidden backdrop-blur-xl mb-6 hidden" style="animation: fadeSlideIn 0.3s ease-out;">
+        <div class="flex justify-between items-center mb-4">
+            <h2 id="detailTitle" class="text-lg font-black text-white flex items-center gap-2">
+                <i class="ph-fill ph-list-magnifying-glass text-purple-400"></i> Detalhes
+            </h2>
+            <button onclick="closeDetail()" class="text-gray-400 hover:text-white transition text-sm font-bold flex items-center gap-1 bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-white/10">
+                <i class="ph-bold ph-x"></i> Fechar
+            </button>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left" id="detailTable">
+                <thead>
+                    <tr class="border-b border-white/10">
+                        <th class="py-2 px-3 text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest">Quest</th>
+                        <th class="py-2 px-3 text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest">Prioridade</th>
+                        <th class="py-2 px-3 text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest">Categoria</th>
+                        <th class="py-2 px-3 text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest">Status</th>
+                        <th class="py-2 px-3 text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest">Prazo</th>
+                    </tr>
+                </thead>
+                <tbody id="detailBody" class="divide-y divide-white/5">
+                </tbody>
+            </table>
+        </div>
+        <p id="detailEmpty" class="text-center text-gray-500 italic text-sm py-6 hidden">Nenhuma quest encontrada neste recorte.</p>
+    </div>
+
+    <!-- Chart Panel -->
+    <div class="glass-panel border border-white/10 rounded-2xl shadow-2xl p-6 relative overflow-hidden backdrop-blur-xl">
+        <h2 class="text-lg font-black text-white mb-4 flex items-center gap-2">
+            <i class="ph-fill ph-chart-bar text-purple-400"></i> Distribuição por Prioridade
+        </h2>
+        <div class="relative w-full" style="height: 350px;">
+            <canvas id="chartIndicadores"></canvas>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes fadeSlideIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+<!-- Inject data from Django -->
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_concluidas|json_script:"chart-concluidas" }}
+{{ chart_pendentes|json_script:"chart-pendentes" }}
+{{ chart_atrasadas|json_script:"chart-atrasadas" }}
+{{ lista_concluidas|json_script:"lista-concluidas" }}
+{{ lista_pendentes|json_script:"lista-pendentes" }}
+{{ lista_atrasadas|json_script:"lista-atrasadas" }}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const labels = JSON.parse(document.getElementById('chart-labels').textContent);
+    const dataConcluidas = JSON.parse(document.getElementById('chart-concluidas').textContent);
+    const dataPendentes = JSON.parse(document.getElementById('chart-pendentes').textContent);
+    const dataAtrasadas = JSON.parse(document.getElementById('chart-atrasadas').textContent);
+
+    // Listas globais para os cards
+    const listas = {
+        concluidas: JSON.parse(document.getElementById('lista-concluidas').textContent),
+        pendentes: JSON.parse(document.getElementById('lista-pendentes').textContent),
+        atrasadas: JSON.parse(document.getElementById('lista-atrasadas').textContent),
+    };
+
+    const titulos = {
+        concluidas: '<i class="ph-fill ph-check-circle text-green-400"></i> Quests Concluídas',
+        pendentes: '<i class="ph-fill ph-hourglass-medium text-blue-400"></i> Quests Pendentes',
+        atrasadas: '<i class="ph-fill ph-warning text-red-400"></i> Quests Em Atraso',
+    };
+
+    const prioridadeBadge = {
+        'Baixa': 'bg-blue-900/40 border-blue-500/30 text-blue-400',
+        'Média': 'bg-gray-800/40 border-gray-500/30 text-gray-400',
+        'Alta': 'bg-orange-900/40 border-orange-500/30 text-orange-400',
+        'Urgente / Crítica': 'bg-red-900/40 border-red-500/30 text-red-400',
+    };
+
+    // Expose globally
+    window.showList = function(key) {
+        const panel = document.getElementById('detailPanel');
+        const titleEl = document.getElementById('detailTitle');
+        const tbody = document.getElementById('detailBody');
+        const emptyMsg = document.getElementById('detailEmpty');
+
+        // Highlight selected card
+        ['concluidas', 'pendentes', 'atrasadas'].forEach(k => {
+            const card = document.getElementById('card-' + k);
+            if (k === key) {
+                card.classList.add('ring-2', 'ring-offset-2', 'ring-offset-transparent');
+                if (k === 'concluidas') card.classList.add('ring-green-400');
+                if (k === 'pendentes') card.classList.add('ring-blue-400');
+                if (k === 'atrasadas') card.classList.add('ring-red-400');
+            } else {
+                card.classList.remove('ring-2', 'ring-offset-2', 'ring-offset-transparent', 'ring-green-400', 'ring-blue-400', 'ring-red-400');
+            }
+        });
+
+        titleEl.innerHTML = titulos[key];
+        tbody.innerHTML = '';
+
+        const tarefas = listas[key];
+
+        if (tarefas.length === 0) {
+            emptyMsg.classList.remove('hidden');
+            document.getElementById('detailTable').classList.add('hidden');
+        } else {
+            emptyMsg.classList.add('hidden');
+            document.getElementById('detailTable').classList.remove('hidden');
+
+            tarefas.forEach(t => {
+                const badgeClass = prioridadeBadge[t.prioridade] || 'bg-gray-800/40 border-gray-500/30 text-gray-400';
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-white/5 transition cursor-pointer';
+                tr.onclick = () => window.location.href = `/tarefa/${t.id}/`;
+                tr.innerHTML = `
+                    <td class="py-3 px-3 text-sm font-bold text-white">${t.titulo}</td>
+                    <td class="py-3 px-3"><span class="text-[0.6rem] font-bold uppercase px-2 py-0.5 rounded border ${badgeClass}">${t.prioridade}</span></td>
+                    <td class="py-3 px-3 text-xs text-gray-400 uppercase tracking-wider">${t.categoria}</td>
+                    <td class="py-3 px-3"><span class="text-xs font-bold px-2 py-0.5 rounded bg-white/10 border border-white/5 text-gray-300">${t.status}</span></td>
+                    <td class="py-3 px-3 text-xs text-gray-400">${t.prazo}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        panel.classList.remove('hidden');
+        panel.style.animation = 'none';
+        panel.offsetHeight; // trigger reflow
+        panel.style.animation = 'fadeSlideIn 0.3s ease-out';
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.closeDetail = function() {
+        document.getElementById('detailPanel').classList.add('hidden');
+        ['concluidas', 'pendentes', 'atrasadas'].forEach(k => {
+            const card = document.getElementById('card-' + k);
+            card.classList.remove('ring-2', 'ring-offset-2', 'ring-offset-transparent', 'ring-green-400', 'ring-blue-400', 'ring-red-400');
+        });
+    };
+
+    // ======= CHART =======
+    const ctx = document.getElementById('chartIndicadores').getContext('2d');
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Concluídas',
+                    data: dataConcluidas,
+                    backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                    borderColor: 'rgba(16, 185, 129, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                },
+                {
+                    label: 'Pendentes',
+                    data: dataPendentes,
+                    backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                    borderColor: 'rgba(59, 130, 246, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                },
+                {
+                    label: 'Em Atraso',
+                    data: dataAtrasadas,
+                    backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                    borderColor: 'rgba(239, 68, 68, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        color: '#9ca3af',
+                        font: { size: 12, family: "'Inter', sans-serif", weight: 'bold' },
+                        boxWidth: 14,
+                        padding: 20,
+                        usePointStyle: true,
+                        pointStyle: 'rectRounded'
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(17, 24, 39, 0.95)',
+                    titleFont: { family: "'Inter', sans-serif", weight: 'bold', size: 13 },
+                    bodyFont: { family: "'Inter', sans-serif", size: 12 },
+                    borderColor: 'rgba(255,255,255,0.1)',
+                    borderWidth: 1,
+                    cornerRadius: 8,
+                    padding: 12,
+                }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        color: '#9ca3af',
+                        font: { size: 12, family: "'Inter', sans-serif", weight: 'bold' }
+                    },
+                    grid: { color: 'rgba(255,255,255,0.05)' }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        color: '#9ca3af',
+                        font: { size: 11, family: "'Inter', sans-serif" },
+                        stepSize: 1
+                    },
+                    grid: { color: 'rgba(255,255,255,0.05)' }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

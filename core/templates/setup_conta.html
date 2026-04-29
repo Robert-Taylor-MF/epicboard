@@ -1,0 +1,64 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurar Acesso — EpicBoard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.0.3/src/bold/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #0a0e17; }
+        @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 20px rgba(245,158,11,0.3); } 50% { box-shadow: 0 0 40px rgba(245,158,11,0.6); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center">
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-1/4 left-1/4 w-64 h-64 bg-yellow-500/5 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl"></div>
+    </div>
+
+    <div class="relative z-10 w-full max-w-sm mx-4">
+        <div class="text-center mb-8" style="animation: float 3s ease-in-out infinite;">
+            <img src="{% static 'img/epicboard_logo.png' %}" class="w-16 h-16 mx-auto rounded-xl shadow-[0_0_20px_rgba(245,158,11,0.5)] border border-white/10 mb-3">
+            <h1 class="text-3xl font-black text-white mt-3 tracking-tight">EPICBOARD</h1>
+            <p class="text-xs text-gray-500 tracking-[0.2em] uppercase mt-1">Etapa 1 de 2 — Criar acesso ao sistema</p>
+        </div>
+
+        <div class="bg-gray-900/80 backdrop-blur-xl border border-white/10 rounded-2xl p-8 shadow-2xl" style="animation: pulse-glow 4s ease-in-out infinite;">
+            {% if erro %}
+            <div class="bg-red-900/50 border border-red-500/30 rounded-lg px-4 py-2 text-sm text-red-400 font-bold mb-4 flex items-center gap-2">
+                <i class="ph-bold ph-warning"></i> {{ erro }}
+            </div>
+            {% endif %}
+
+            <form method="POST" class="space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">Nome de Usuário (Login)</label>
+                    <input type="text" name="username" required autofocus
+                        class="w-full bg-gray-800/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition"
+                        placeholder="ex: heroi_da_ti">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">Senha</label>
+                    <input type="password" name="senha" required
+                        class="w-full bg-gray-800/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition"
+                        placeholder="Mínimo 4 caracteres">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">Confirmar Senha</label>
+                    <input type="password" name="senha_confirm" required
+                        class="w-full bg-gray-800/50 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition"
+                        placeholder="Repita a senha">
+                </div>
+                <button type="submit" class="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-black py-3 rounded-lg transition-all shadow-lg hover:shadow-[0_0_25px_rgba(245,158,11,0.5)] uppercase tracking-wider text-sm">
+                    <i class="ph-bold ph-arrow-right"></i> Avançar
+                </button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

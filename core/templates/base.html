@@ -1,0 +1,414 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador Gamificado</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <!-- TailwindCSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], },
+                    colors: {
+                        forge: {
+                            900: '#111827',
+                            800: '#1f2937',
+                            700: '#374151',
+                            accent: 'rgb(var(--forge-accent-rgb) / <alpha-value>)',
+                            danger: '#EF4444',
+                            success: '#10B981',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- SweetAlert2 for Modals -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Chart.js para SLAs e KPIs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+
+    <style>
+        body { 
+            background-color: #0f172a; 
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,0.2) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,0.1) 0, transparent 50%);
+            background-attachment: fixed;
+            color: #F3F4F6; 
+        }
+        .progress-bar-transition { transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glass-card:hover {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.3); /* Neon glow accent */
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            transform: translateY(-2px);
+            transition: all 0.3s ease;
+        }
+        
+        /* SortableJS Ghost item */
+        .sortable-ghost { opacity: 0.4; border: 2px dashed rgb(var(--forge-accent-rgb)); background: transparent; }
+        .sortable-drag { cursor: grabbing !important; }
+        .cursor-grab { cursor: grab; }
+        
+        /* Native Glow Utilities */
+        .glow-accent { box-shadow: 0 0 15px rgb(var(--forge-accent-rgb) / 0.4); }
+        .glow-accent-strong { box-shadow: 0 0 15px rgb(var(--forge-accent-rgb) / 0.8); }
+        .hover-glow-accent:hover { box-shadow: 0 0 20px rgb(var(--forge-accent-rgb) / 0.6); }
+        .hover-glow-accent-strong:hover { box-shadow: 0 0 20px rgb(var(--forge-accent-rgb) / 1); }
+        .drop-glow { filter: drop-shadow(0 0 8px rgb(var(--forge-accent-rgb) / 0.8)); }
+        .group-hover-drop-glow:hover i { filter: drop-shadow(0 0 8px rgb(var(--forge-accent-rgb) / 0.8)); }
+        
+        /* ═══ Avatar Border Tiers ═══ */
+        .avatar-border-copper { border: 3px solid #92400e; }
+        .avatar-border-silver { border: 3px solid #94a3b8; box-shadow: 0 0 10px rgba(148,163,184,0.3); }
+        .avatar-border-gold { border: 3px solid #f59e0b; box-shadow: 0 0 15px rgba(245,158,11,0.4), inset 0 0 8px rgba(245,158,11,0.1); }
+        .avatar-border-emerald { border: 3px solid transparent; background-image: linear-gradient(#111827, #111827), linear-gradient(135deg, #10b981, #34d399, #10b981); background-origin: border-box; background-clip: padding-box, border-box; box-shadow: 0 0 20px rgba(16,185,129,0.5); animation: borderPulseEmerald 2s ease-in-out infinite; }
+        .avatar-border-diamond { border: 3px solid transparent; background-image: linear-gradient(#111827, #111827), linear-gradient(135deg, #3b82f6, #60a5fa, #93c5fd, #3b82f6); background-origin: border-box; background-clip: padding-box, border-box; box-shadow: 0 0 25px rgba(59,130,246,0.5), 0 0 50px rgba(59,130,246,0.2); animation: borderShimmer 3s linear infinite; }
+        .avatar-border-legendary { border: 3px solid transparent; background-image: linear-gradient(#111827, #111827), linear-gradient(var(--legendary-angle, 0deg), #ef4444, #f59e0b, #a855f7, #3b82f6, #ef4444); background-origin: border-box; background-clip: padding-box, border-box; box-shadow: 0 0 30px rgba(239,68,68,0.5), 0 0 60px rgba(168,85,247,0.3); animation: legendaryRotate 3s linear infinite; }
+
+        @keyframes borderPulseEmerald { 0%, 100% { box-shadow: 0 0 15px rgba(16,185,129,0.4); } 50% { box-shadow: 0 0 30px rgba(16,185,129,0.7); } }
+        @keyframes borderShimmer { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(30deg); } }
+        @property --legendary-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+        @keyframes legendaryRotate { to { --legendary-angle: 360deg; } }
+
+        /* ═══ Level Up Overlay ═══ */
+        @keyframes levelUpScale { 0% { transform: scale(0.5); opacity: 0; } 50% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes levelUpGlow { 0%, 100% { text-shadow: 0 0 20px rgba(245,158,11,0.5); } 50% { text-shadow: 0 0 60px rgba(245,158,11,1), 0 0 100px rgba(245,158,11,0.5); } }
+        @keyframes particleFloat { 0% { transform: translateY(100vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(-10vh) rotate(720deg); opacity: 0; } }
+        .level-up-text { animation: levelUpScale 0.8s ease-out forwards, levelUpGlow 2s ease-in-out infinite 0.8s; }
+        .particle { position: absolute; width: 8px; height: 8px; background: #f59e0b; border-radius: 50%; animation: particleFloat linear infinite; opacity: 0; }
+    </style>
+</head>
+<body class="min-h-screen antialiased flex flex-col font-sans" style="--forge-accent-rgb: {% if pessoa %}{{ pessoa.get_cor_rgb }}{% else %}245 158 11{% endif %};">
+
+    <!-- Minimal Top Branding (Sua logo) -->
+    <div class="fixed top-4 left-6 z-40 md:block hidden opacity-50 hover:opacity-100 transition pointer-events-none">
+        <div class="flex items-center gap-3">
+            <img src="{% static 'img/epicboard_logo.png' %}" class="w-8 h-8 rounded-lg border border-white/10 shadow-[0_0_10px_rgba(245,158,11,0.3)]">
+            <span class="text-white drop-shadow-md text-sm md:text-base tracking-widest" style="font-family: 'Press Start 2P', cursive;">EPICBOARD</span>
+        </div>
+    </div>
+
+    <!-- LEFT DOCK: Menus do Sistema -->
+    <div class="fixed left-4 top-1/2 -translate-y-1/2 flex flex-col gap-4 z-50">
+        
+        <a href="{% url 'dashboard' %}" class="w-14 h-14 rounded-full glass-panel flex items-center justify-center text-gray-400 hover:text-white hover:border-forge-accent hover-glow-accent transition-all duration-300 group relative z-50">
+            <i class="ph-fill ph-sword text-2xl group-hover-drop-glow text-forge-accent"></i>
+            <span class="absolute left-16 opacity-0 group-hover:opacity-100 bg-black/80 border border-forge-accent/50 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded shadow-lg whitespace-nowrap transition-all duration-300 pointer-events-none translate-x-[-10px] group-hover:translate-x-0">A Taverna (Home)</span>
+        </a>
+
+        <a href="{% url 'campanhas' %}" class="w-14 h-14 rounded-full glass-panel flex items-center justify-center text-gray-400 hover:text-white hover:border-blue-500 hover:shadow-[0_0_15px_rgba(59,130,246,0.5)] transition-all duration-300 group relative z-50">
+            <i class="ph-fill ph-flag-banner text-2xl group-hover:drop-shadow-[0_0_8px_rgba(59,130,246,0.8)] text-blue-500"></i>
+            <span class="absolute left-16 opacity-0 group-hover:opacity-100 bg-black/80 border border-blue-500/50 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded shadow-lg whitespace-nowrap transition-all duration-300 pointer-events-none translate-x-[-10px] group-hover:translate-x-0">Epics (Campanhas)</span>
+        </a>
+
+        <a href="{% url 'calendario' %}" class="w-14 h-14 rounded-full glass-panel flex items-center justify-center text-gray-400 hover:text-white hover:border-yellow-500 hover:shadow-[0_0_15px_rgba(234,179,8,0.5)] transition-all duration-300 group relative z-50">
+            <i class="ph-fill ph-calendar text-2xl group-hover:drop-shadow-[0_0_8px_rgba(234,179,8,0.8)] text-yellow-500"></i>
+            <span class="absolute left-16 opacity-0 group-hover:opacity-100 bg-black/80 border border-yellow-500/50 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded shadow-lg whitespace-nowrap transition-all duration-300 pointer-events-none translate-x-[-10px] group-hover:translate-x-0">Prazos e Cronologia</span>
+        </a>
+
+        <a href="{% url 'indicadores' %}" class="w-14 h-14 rounded-full glass-panel flex items-center justify-center text-gray-400 hover:text-white hover:border-purple-500 hover:shadow-[0_0_15px_rgba(168,85,247,0.5)] transition-all duration-300 group relative z-50">
+            <i class="ph-fill ph-chart-bar text-2xl group-hover:drop-shadow-[0_0_8px_rgba(168,85,247,0.8)] text-purple-500"></i>
+            <span class="absolute left-16 opacity-0 group-hover:opacity-100 bg-black/80 border border-purple-500/50 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded shadow-lg whitespace-nowrap transition-all duration-300 pointer-events-none translate-x-[-10px] group-hover:translate-x-0">Oráculo (Indicadores)</span>
+        </a>
+
+    </div>
+
+    <!-- RIGHT DOCK: Funções e Ações -->
+    <div class="fixed right-4 top-1/2 -translate-y-1/2 flex flex-col gap-4 z-50">
+        
+        <button onclick="openNewTaskModal()" class="w-14 h-14 rounded-full glass-panel flex items-center justify-center text-gray-400 hover:text-white hover:border-forge-accent hover-glow-accent transition-all duration-300 group relative z-50 bg-forge-accent/10">
+            <i class="ph-bold ph-plus text-2xl group-hover-drop-glow text-forge-accent"></i>
+            <span class="absolute right-16 opacity-0 group-hover:opacity-100 bg-black/80 border border-forge-accent/50 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded shadow-lg whitespace-nowrap transition-all duration-300 pointer-events-none translate-x-[10px] group-hover:translate-x-0">Nova Quest</span>
+        </button>
+
+        <a href="{% url 'relatorio' %}" class="w-14 h-14 rounded-full glass-panel flex items-center justify-center text-gray-400 hover:text-white hover:border-gray-400 hover:shadow-[0_0_15px_rgba(255,255,255,0.3)] transition-all duration-300 group relative z-50">
+            <i class="ph-bold ph-printer text-2xl group-hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] text-gray-300"></i>
+            <span class="absolute right-16 opacity-0 group-hover:opacity-100 bg-black/80 border border-gray-400/50 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded shadow-lg whitespace-nowrap transition-all duration-300 pointer-events-none translate-x-[10px] group-hover:translate-x-0">Gerar Pergaminho</span>
+        </a>
+
+        <button onclick="openBackupModal()" class="w-14 h-14 rounded-full glass-panel flex items-center justify-center text-gray-400 hover:text-white hover:border-emerald-500 hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] transition-all duration-300 group relative z-50">
+            <i class="ph-fill ph-vault text-2xl group-hover:drop-shadow-[0_0_8px_rgba(16,185,129,0.8)] text-emerald-500"></i>
+            <span class="absolute right-16 opacity-0 group-hover:opacity-100 bg-black/80 border border-emerald-500/50 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded shadow-lg whitespace-nowrap transition-all duration-300 pointer-events-none translate-x-[10px] group-hover:translate-x-0">Cofre (Backup)</span>
+        </button>
+
+        <a href="{% url 'logout' %}" class="w-14 h-14 rounded-full glass-panel flex items-center justify-center text-gray-400 hover:text-white hover:border-red-500 hover:shadow-[0_0_15px_rgba(239,68,68,0.5)] transition-all duration-300 group relative z-50">
+            <i class="ph-bold ph-sign-out text-2xl group-hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.8)] text-red-500"></i>
+            <span class="absolute right-16 opacity-0 group-hover:opacity-100 bg-black/80 border border-red-500/50 text-white text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded shadow-lg whitespace-nowrap transition-all duration-300 pointer-events-none translate-x-[10px] group-hover:translate-x-0">Sair</span>
+        </a>
+
+    </div>
+
+    <!-- Main Content Context (Added Padding for Docks) -->
+    <main class="flex-grow max-w-[1600px] mx-auto px-4 sm:px-12 lg:px-24 py-12 w-full">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Modal Base (Hidden) -->
+    <div id="modalNewTask" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center z-50">
+        <div class="bg-forge-800 rounded-lg shadow-2xl border border-forge-700 w-full max-w-lg p-6 relative">
+            <button onclick="closeNewTaskModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition">
+                <i class="ph-bold ph-x text-2xl"></i>
+            </button>
+            <h2 class="text-2xl font-bold mb-4 flex items-center gap-2"><i class="ph-bold ph-scroll text-forge-accent"></i> Nova Quest (Tarefa)</h2>
+            
+            <form action="{% url 'dashboard' %}" method="POST" class="space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-sm font-medium mb-1 text-gray-300">Título / O que aconteceu?</label>
+                    <input type="text" name="titulo" required class="w-full bg-forge-900 border border-forge-700 rounded px-3 py-2 text-white focus:outline-none focus:border-forge-accent transition">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-gray-300">Categoria (Natureza)</label>
+                        <select name="categoria_id" class="w-full bg-forge-900 border border-forge-700 rounded px-3 py-2 text-white focus:outline-none focus:border-forge-accent transition">
+                            {% for cat in categorias %}
+                                <option value="{{ cat.id }}">{{ cat.nome }} ({{ cat.xp_recompensa_base }} XP)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-gray-300">Prioridade</label>
+                        <select name="prioridade" class="w-full bg-forge-900 border border-forge-700 rounded px-3 py-2 text-white focus:outline-none focus:border-forge-accent transition">
+                            <option value="BAIXA">Baixa</option>
+                            <option value="MEDIA" selected>Média</option>
+                            <option value="ALTA">Alta</option>
+                            <option value="URGENTE">Urgente / Crítica</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1 text-gray-300">Prazo (Deadline)</label>
+                    <input type="datetime-local" name="prazo" class="w-full bg-forge-900 border border-forge-700 rounded px-3 py-2 text-white focus:outline-none focus:border-forge-accent transition">
+                </div>
+                <div class="flex gap-4 pt-2">
+                    <button type="submit" class="flex-1 bg-forge-accent hover:bg-yellow-600 text-white py-2 rounded font-bold transition">Forjar Tarefa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Perfil (A Estalagem) -->
+    <div id="modalPerfil" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center z-50">
+        <div class="bg-forge-800 rounded-lg shadow-2xl border border-forge-700 w-full max-w-sm p-6 relative">
+            <button onclick="closePerfilModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition">
+                <i class="ph-bold ph-x text-2xl"></i>
+            </button>
+            <h2 class="text-2xl font-bold mb-4 flex items-center gap-2"><i class="ph-bold ph-tent text-forge-accent"></i> A Estalagem (Perfil)</h2>
+            
+            <form action="{% url 'update_perfil' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                {% csrf_token %}
+                <div class="flex justify-center mb-4">
+                    <div class="w-20 h-20 rounded-full bg-forge-900 border-2 border-forge-accent overflow-hidden flex items-center justify-center">
+                        {% if pessoa and pessoa.foto_perfil %}
+                            <img src="{{ pessoa.foto_perfil.url }}" class="w-full h-full object-cover">
+                        {% else %}
+                            <i class="ph-fill ph-user-circle text-4xl text-gray-400"></i>
+                        {% endif %}
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1 text-gray-300">Nome do Titular</label>
+                    <input type="text" name="nome" value="{{ pessoa.nome }}" required class="w-full bg-forge-900 border border-forge-700 rounded px-3 py-2 text-white focus:outline-none focus:border-forge-accent transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1 text-gray-300">Cor da Forja (Tema)</label>
+                    <select name="cor_tema" class="w-full bg-forge-900 border border-forge-700 rounded px-3 py-2 text-white focus:outline-none focus:border-forge-accent transition appearance-none">
+                        <option value="amber" {% if pessoa.cor_tema == 'amber' %}selected{% endif %}>🔥 Fogo d'Ambar (Laranja)</option>
+                        <option value="blue" {% if pessoa.cor_tema == 'blue' %}selected{% endif %}>💧 Mana Ancestral (Azul)</option>
+                        <option value="emerald" {% if pessoa.cor_tema == 'emerald' %}selected{% endif %}>🌿 Toxicidade Goblin (Verde)</option>
+                        <option value="purple" {% if pessoa.cor_tema == 'purple' %}selected{% endif %}>🌌 Vazio Cósmico (Roxo)</option>
+                        <option value="rose" {% if pessoa.cor_tema == 'rose' %}selected{% endif %}>🩸 Cristal de Sangue (Vermelho)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1 text-gray-300">Atualizar Brasão (Avatar)</label>
+                    <input type="file" name="foto_perfil" accept="image/*" class="w-full bg-forge-900 border border-forge-700 rounded px-3 py-2 text-white focus:outline-none focus:border-forge-accent transition file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-forge-700 file:text-white hover:file:bg-forge-600">
+                </div>
+                <div class="flex gap-4 pt-2">
+                    <button type="submit" class="flex-1 bg-forge-accent hover:bg-yellow-600 text-white py-2 rounded font-bold transition flex items-center justify-center gap-2"><i class="ph-bold ph-floppy-disk"></i> Salvar Edições</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Backup (Cofre do Tempo) -->
+    <div id="modalBackup" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center z-50">
+        <div class="bg-forge-800 rounded-lg shadow-2xl border border-forge-700 w-full max-w-md p-6 relative">
+            <button onclick="closeBackupModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white transition">
+                <i class="ph-bold ph-x text-2xl"></i>
+            </button>
+            <h2 class="text-2xl font-bold mb-2 flex items-center gap-2"><i class="ph-fill ph-vault text-emerald-500"></i> Cofre do Tempo (Backup)</h2>
+            <p class="text-xs text-gray-400 mb-4">Proteja seus dados. Backups automáticos são feitos a cada 24h.</p>
+
+            <!-- Botão de Backup Manual -->
+            <button id="btnBackupManual" onclick="dispararBackup()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-lg transition-all flex items-center justify-center gap-2 mb-4 shadow-lg hover:shadow-[0_0_20px_rgba(16,185,129,0.4)]">
+                <i class="ph-bold ph-download-simple text-lg"></i> Forjar Backup Agora
+            </button>
+            <div id="backupStatus" class="hidden text-center text-sm font-bold py-2 px-3 rounded-lg mb-4"></div>
+
+            <!-- Histórico de Backups -->
+            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 flex items-center gap-1"><i class="ph-bold ph-clock-counter-clockwise"></i> Últimos Backups</h3>
+            <div id="backupHistoryList" class="max-h-48 overflow-y-auto space-y-2 text-sm">
+                <p class="text-gray-500 italic text-center py-3">Carregando...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script to Handle Navbar Modals -->
+    <script>
+        function openNewTaskModal() { document.getElementById('modalNewTask').classList.remove('hidden'); }
+        function closeNewTaskModal() { document.getElementById('modalNewTask').classList.add('hidden'); }
+        function openPerfilModal() { document.getElementById('modalPerfil').classList.remove('hidden'); }
+        function closePerfilModal() { document.getElementById('modalPerfil').classList.add('hidden'); }
+
+        function openBackupModal() {
+            document.getElementById('modalBackup').classList.remove('hidden');
+            carregarHistoricoBackup();
+        }
+        function closeBackupModal() { document.getElementById('modalBackup').classList.add('hidden'); }
+
+        function dispararBackup() {
+            const btn = document.getElementById('btnBackupManual');
+            const statusDiv = document.getElementById('backupStatus');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin text-lg"></i> Forjando...';
+            statusDiv.classList.add('hidden');
+
+            fetch('/api/backup/manual/', { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    // Poll for completion
+                    const poll = setInterval(() => {
+                        fetch('/api/backup/status/')
+                            .then(r => r.json())
+                            .then(s => {
+                                if (s.status === 'finished') {
+                                    clearInterval(poll);
+                                    statusDiv.className = 'text-center text-sm font-bold py-2 px-3 rounded-lg mb-4 bg-emerald-900/50 border border-emerald-500/30 text-emerald-400';
+                                    statusDiv.innerHTML = '<i class="ph-fill ph-check-circle"></i> ' + s.message;
+                                    statusDiv.classList.remove('hidden');
+                                    btn.disabled = false;
+                                    btn.innerHTML = '<i class="ph-bold ph-download-simple text-lg"></i> Forjar Backup Agora';
+                                    carregarHistoricoBackup();
+                                } else if (s.status === 'error') {
+                                    clearInterval(poll);
+                                    statusDiv.className = 'text-center text-sm font-bold py-2 px-3 rounded-lg mb-4 bg-red-900/50 border border-red-500/30 text-red-400';
+                                    statusDiv.innerHTML = '<i class="ph-fill ph-warning"></i> ' + s.message;
+                                    statusDiv.classList.remove('hidden');
+                                    btn.disabled = false;
+                                    btn.innerHTML = '<i class="ph-bold ph-download-simple text-lg"></i> Forjar Backup Agora';
+                                }
+                            });
+                    }, 1000);
+                });
+        }
+
+        function carregarHistoricoBackup() {
+            fetch('/api/backup/history/')
+                .then(r => r.json())
+                .then(data => {
+                    const list = document.getElementById('backupHistoryList');
+                    if (!data.history || data.history.length === 0) {
+                        list.innerHTML = '<p class="text-gray-500 italic text-center py-3">Nenhum backup registrado ainda.</p>';
+                        return;
+                    }
+                    list.innerHTML = data.history.map(h => `
+                        <div class="flex justify-between items-center bg-forge-900/50 border border-white/5 rounded-lg px-3 py-2 hover:border-white/15 transition">
+                            <div>
+                                <span class="text-xs font-bold text-white">${h.datetime}</span>
+                                <span class="text-[0.6rem] text-gray-500 ml-2">${h.tamanho_kb} KB</span>
+                            </div>
+                            <a href="/api/backup/download/${h.arquivo}/" class="text-emerald-400 hover:text-emerald-300 transition text-xs font-bold flex items-center gap-1">
+                                <i class="ph-bold ph-download-simple"></i> Baixar
+                            </a>
+                        </div>
+                    `).join('');
+                });
+        }
+    </script>
+
+    {% if level_up_data %}
+    <!-- LEVEL UP CELEBRATION OVERLAY -->
+    <div id="levelUpOverlay" class="fixed inset-0 z-[999] flex items-center justify-center bg-black/90 backdrop-blur-md" onclick="this.remove()">
+        <!-- Particles -->
+        <div class="absolute inset-0 overflow-hidden pointer-events-none" id="particlesContainer"></div>
+        
+        <div class="relative z-10 text-center">
+            <div class="level-up-text">
+                <i class="ph-fill ph-trophy text-7xl text-yellow-500 drop-shadow-[0_0_30px_rgba(245,158,11,0.8)] block mb-4"></i>
+                <h1 class="text-5xl md:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-yellow-500 to-amber-600 mb-3" style="font-family: 'Press Start 2P', cursive; font-size: 1.5rem;">
+                    NÍVEL {{ level_up_data.level }}
+                </h1>
+                <p class="text-3xl md:text-4xl font-black text-white mb-2">ALCANÇADO!</p>
+                <div class="mt-6 bg-yellow-500/10 border border-yellow-500/30 rounded-xl px-8 py-4 inline-block">
+                    <p class="text-xs text-gray-400 uppercase tracking-widest mb-1">Novo Título</p>
+                    <p class="text-xl font-black text-yellow-500">{{ level_up_data.titulo }}</p>
+                </div>
+                <p class="text-gray-500 text-xs mt-8 animate-pulse">Clique em qualquer lugar para continuar</p>
+            </div>
+        </div>
+    </div>
+    <script>
+        // Generate particles
+        const container = document.getElementById('particlesContainer');
+        const colors = ['#f59e0b', '#fbbf24', '#f97316', '#eab308', '#fde68a'];
+        for (let i = 0; i < 40; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.background = colors[Math.floor(Math.random() * colors.length)];
+            p.style.width = (4 + Math.random() * 8) + 'px';
+            p.style.height = p.style.width;
+            p.style.animationDuration = (2 + Math.random() * 4) + 's';
+            p.style.animationDelay = Math.random() * 3 + 's';
+            container.appendChild(p);
+        }
+    </script>
+    {% endif %}
+
+    <!-- Footer -->
+    <footer class="w-full py-6 mt-auto bg-forge-900/30 border-t border-white/5 backdrop-blur-sm text-center">
+        <div class="max-w-[1600px] mx-auto px-4 flex flex-col sm:flex-row justify-between items-center text-xs text-gray-500 tracking-wide gap-2">
+            <span>&copy; 2026 — EpicBoard. Todos os direitos reservados.</span>
+            <div class="flex items-center gap-4">
+                <span>Dev: <span class="font-bold text-gray-400">Robert Taylor</span></span>
+                <a href="https://github.com/Robert-Taylor-MF/epicboard.git" target="_blank" class="flex items-center gap-1 text-gray-400 hover:text-forge-accent transition duration-200 font-bold">
+                    <i class="ph-bold ph-github-logo text-base"></i> Repositório do Projeto
+                </a>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Pergaminho Gerencial - {{ mes }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Lora:ital,wght@0,400;0,700;1,400&display=swap');
+        
+        body { font-family: 'Lora', serif; background: #0f172a; color: #2d3748; }
+        
+        @media print {
+            .no-print { display: none !important; }
+            body { padding: 0; margin: 0; background: #fff; }
+            .parchment { box-shadow: none !important; border: none !important; margin: 0 !important; }
+        }
+        
+        .parchment { 
+            background: #fdfbf7; 
+            padding: 4rem; 
+            max-width: 900px; 
+            margin: 4rem auto; 
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), inset 0 0 100px rgba(212, 175, 55, 0.1);
+            border: 2px solid #e2e8f0;
+        }
+        
+        .parchment::before {
+            content: ''; position: absolute; inset: 0;
+            background: url('https://www.transparenttextures.com/patterns/rice-paper.png');
+            opacity: 0.6; z-index: 0; pointer-events: none;
+        }
+
+        .content-layer { position: relative; z-index: 10; }
+
+        h1, h2, h3, h4, h5, h6 { font-family: 'Cinzel', serif; }
+
+        .gold-line {
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #d4af37, transparent);
+            margin: 1.5rem 0;
+        }
+        
+        .seal {
+            width: 100px; height: 100px;
+            background: #8b0000;
+            border-radius: 50%;
+            position: absolute; right: 3rem; top: 3rem;
+            display: flex; align-items: center; justify-content: center;
+            color: #d4af37; font-family: 'Cinzel', serif; font-size: 0.75rem; font-weight: 900;
+            text-align: center; line-height: 1.2;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
+            border: 3px double #5a0000;
+            opacity: 0.85; transform: rotate(15deg);
+        }
+    </style>
+</head>
+<body class="bg-gray-900">
+
+    <div class="text-center mt-8 no-print">
+        <button onclick="window.print()" class="bg-yellow-600 text-white px-8 py-3 rounded font-bold shadow-lg hover:bg-yellow-500 transition tracking-widest uppercase">Imprimir Pergaminho</button>
+        <button onclick="exportTableToCSV('relatorio.csv')" class="bg-blue-600 text-white px-8 py-3 rounded font-bold shadow-lg hover:bg-blue-500 ml-4 transition tracking-widest uppercase">Exportar para Excel</button>
+        <span class="block text-sm text-gray-400 mt-4 italic">Pressione ESC para retornar à Forja</span>
+    </div>
+
+    <div class="parchment shadow-2xl">
+        <div class="seal">SELO<br>DA GUILDA</div>
+        <div class="content-layer text-center mb-10 pb-6 border-b-[3px] border-double border-gray-300">
+            <h1 class="text-4xl font-black uppercase tracking-[0.2em] text-gray-900 mb-2">Arquivos da Guilda</h1>
+            <p class="text-xl italic text-gray-600">Vitórias e Glórias - {{ mes }}</p>
+        </div>
+
+        <div class="content-layer flex justify-around mb-12 p-6 bg-yellow-50/50 rounded-xl border border-yellow-200 shadow-sm relative overflow-hidden">
+            <div class="gold-line absolute bottom-0 left-0 right-0 m-0 opacity-50"></div>
+            <div class="text-center z-10">
+                <p class="text-xs font-bold text-gray-500 tracking-[0.1em] uppercase mb-1">XP Acumulado</p>
+                <p class="text-4xl font-black text-yellow-600" style="font-family: 'Cinzel', serif;">+{{ total_xp }}</p>
+            </div>
+            <div class="text-center z-10 border-l border-r border-gray-200 px-12">
+                <p class="text-xs font-bold text-gray-500 tracking-[0.1em] uppercase mb-1">Foco de Combate</p>
+                <p class="text-4xl font-black text-blue-600" style="font-family: 'Cinzel', serif;">{% widthratio total_tempo 60 1 %}h {{ total_tempo|add:"-0"|divisibleby:60|yesno:"0, total_tempo % 60" }}m</p>
+            </div>
+            <div class="text-center z-10">
+                <p class="text-xs font-bold text-gray-500 tracking-[0.1em] uppercase mb-1">Quests Fechadas</p>
+                <p class="text-4xl font-black text-green-600" style="font-family: 'Cinzel', serif;">{{ tarefas.count }}</p>
+            </div>
+        </div>
+
+        <div class="content-layer">
+            <table id="reportTable" class="w-full text-left border-collapse pb-10">
+                <thead>
+                    <tr class="border-b-2 border-gray-800">
+                        <th class="py-3 px-2 text-xs uppercase tracking-wider font-bold text-gray-500">Data</th>
+                        <th class="py-3 px-2 text-xs uppercase tracking-wider font-bold text-gray-500">Quest / Epic</th>
+                        <th class="py-3 px-2 text-xs uppercase tracking-wider font-bold text-gray-500 text-center">Tipo</th>
+                        <th class="py-3 px-2 text-xs uppercase tracking-wider font-bold text-gray-500 text-center">Tempo (min)</th>
+                        <th class="py-3 px-2 text-xs uppercase tracking-wider font-bold text-gray-500 text-right">Glória (XP)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for t in tarefas %}
+                    <tr class="hover:bg-yellow-50/50 transition">
+                        <td class="py-4 px-2 text-gray-500 whitespace-nowrap text-sm italic">{{ t.data_conclusao|date:"d M Y" }}</td>
+                        <td class="py-4 px-2">
+                            <span class="font-bold text-gray-900">{{ t.titulo }}</span>
+                            {% if t.campanha %}<br><span class="text-xs font-medium text-blue-700 tracking-wide mt-1 inline-block">[Epic: {{ t.campanha.titulo }}]</span>{% endif %}
+                        </td>
+                        <td class="py-4 px-2 text-center text-xs font-bold uppercase tracking-widest text-gray-600">{{ t.categoria.nome }}</td>
+                        <td class="py-4 px-2 text-center text-sm font-medium text-gray-700">{{ t.tempo_gasto_minutos }}</td>
+                        <td class="py-4 px-2 text-right font-black text-yellow-600 text-lg">+{{ t.xp_recompensa }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="py-12 text-center italic text-gray-500 text-lg">Os bardos não têm glórias para cantar neste período...</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('keydown', (e) => { if(e.key === "Escape") history.back(); });
+
+        function exportTableToCSV(filename) {
+            var csv = [];
+            var rows = document.querySelectorAll("table tr");
+            
+            for (var i = 0; i < rows.length; i++) {
+                var row = [], cols = rows[i].querySelectorAll("td, th");
+                for (var j = 0; j < cols.length; j++) 
+                    row.push('"' + cols[j].innerText.trim().replace(/"/g, '""') + '"');
+                csv.push(row.join(";")); // Separador CSV
+            }
+
+            var csvFile;
+            var downloadLink;
+            var universalBOM = "\uFEFF";
+            csvFile = new Blob([universalBOM + csv.join("\n")], {type: "text/csv;charset=utf-8"});
+            downloadLink = document.createElement("a");
+            downloadLink.download = filename;
+            downloadLink.href = window.URL.createObjectURL(csvFile);
+            downloadLink.style.display = "none";
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+
+    <!-- Painel do Personagem e KPIs (Esquerda) -->
+    <div class="lg:col-span-1 space-y-6">
+        
+        <!-- Cartão do Jogador -->
+        <div class="bg-forge-800 rounded-xl p-6 border border-forge-700 shadow-lg relative overflow-hidden group">
+            <div class="absolute inset-0 bg-gradient-to-br from-forge-accent/10 to-transparent opacity-0 group-hover:opacity-100 transition duration-500 pointer-events-none"></div>
+            
+            <div class="flex flex-col items-center">
+                <div title="Editar Perfil" onclick="openPerfilModal()" class="w-24 h-24 rounded-full bg-forge-900 {{ pessoa.get_border_class }} overflow-hidden mb-4 relative cursor-pointer hover:scale-105 transition-all duration-300">
+                    {% if pessoa.foto_perfil %}
+                        <img src="{{ pessoa.foto_perfil.url }}" class="w-full h-full object-cover">
+                    {% else %}
+                        <div class="w-full h-full flex items-center justify-center text-forge-accent/50">
+                            <i class="ph-fill ph-user-circle text-6xl"></i>
+                        </div>
+                    {% endif %}
+                </div>
+                <h1 class="text-2xl font-bold text-center">{{ pessoa.nome }}</h1>
+                <h2 class="text-forge-accent font-semibold tracking-wider text-sm uppercase mb-4">{{ pessoa.get_titulo }}</h2>
+                
+                <!-- Barra de XP -->
+                <div class="w-full">
+                    <div class="flex justify-between text-xs font-bold text-gray-400 mb-1">
+                        <span>Nível {{ pessoa.level }}</span>
+                        <span>{{ pessoa.xp_atual }} / {{ pessoa.xp_para_proximo_level }} XP</span>
+                    </div>
+                    <div class="w-full bg-forge-900 rounded-full h-4 shadow-inner overflow-hidden border border-forge-700">
+                        <div class="bg-gradient-to-r from-forge-accent to-yellow-300 h-4 rounded-full progress-bar-transition glow-accent-strong" style="width: {{ pessoa.progresso_xp }}%"></div>
+                    </div>
+                </div>
+
+                <!-- Medalhas -->
+                {% if medalhas %}
+                <div class="w-full mt-4 pt-4 border-t border-white/5">
+                    <h3 class="text-[0.6rem] font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-1"><i class="ph-fill ph-medal"></i> Conquistas</h3>
+                    <div class="flex flex-wrap gap-1.5">
+                        {% for m in medalhas %}
+                        <div title="{{ m.nome }} — {{ m.descricao }}" class="w-8 h-8 rounded-full flex items-center justify-center cursor-help transition-all hover:scale-125 hover:z-10" style="background: {{ m.cor }}20; border: 2px solid {{ m.cor }};">
+                            <i class="ph-fill {{ m.icone }} text-sm" style="color: {{ m.cor }};"></i>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Epic em Andamento Widget -->
+        <div class="bg-forge-800 rounded-xl p-6 border border-forge-700 shadow-lg relative overflow-hidden group">
+            <h3 class="flex items-center gap-2 text-lg font-bold text-blue-400 mb-3 border-b border-white/10 pb-2">
+                <i class="ph-fill ph-flag-banner"></i> Missões Épicas
+            </h3>
+            <div class="space-y-3">
+                {% for epic in epics_ativos %}
+                <a href="{% url 'detalhe_campanha' epic.id %}" class="block bg-forge-900 rounded p-3 hover:bg-forge-700 border border-white/5 transition flex flex-col justify-center">
+                    <span class="font-bold text-sm text-gray-200">Epic: {{ epic.titulo }}</span>
+                    <div class="flex justify-between items-center text-[0.65rem] text-gray-400 mt-2">
+                        <span>Progresso</span>
+                        <span class="text-blue-400">{{ epic.get_progresso }}%</span>
+                    </div>
+                    <div class="w-full bg-forge-800 rounded-full h-1.5 mt-1 shadow-inner overflow-hidden">
+                        <div class="bg-blue-500 h-1.5 rounded-full" style="width: {{ epic.get_progresso }}%"></div>
+                    </div>
+                </a>
+                {% empty %}
+                <p class="text-xs text-gray-500 italic text-center py-2">Nenhuma Epic trilhada.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Row de Mini-KPIs -->
+        <div class="grid grid-cols-2 gap-4">
+            <div class="bg-forge-800 rounded-xl p-4 border border-forge-700 flex flex-col justify-center items-center shadow-md">
+                <span class="text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest text-center">XP Histórico</span>
+                <span class="text-2xl font-black text-forge-success mt-1">{{ kpi.xp_historico }}</span>
+            </div>
+            <div class="bg-forge-800 rounded-xl p-4 border border-forge-700 flex flex-col justify-center items-center shadow-md">
+                <span class="text-[0.65rem] font-bold text-gray-400 uppercase tracking-widest text-center">SubQuests</span>
+                <span class="text-2xl font-black text-blue-400 mt-1">{{ kpi.sq_feitas }}</span>
+            </div>
+            <div class="col-span-2 bg-forge-800 rounded-xl p-4 border border-forge-700 flex flex-col justify-center items-center shadow-md">
+                <span class="text-xs font-bold text-gray-400 uppercase tracking-widest text-center mb-2">Total de Quests Concluídas</span>
+                <span class="text-3xl font-black text-white glow-text">{{ kpi.total_feitas }}</span>
+            </div>
+        </div>
+
+        <div class="bg-forge-800 rounded-xl p-4 border border-forge-700 flex justify-center items-center h-48 shadow-md relative">
+            {% if kpi.total_abertas == 0 and kpi.total_feitas == 0 %}
+            <div class="flex flex-col items-center justify-center text-gray-500 pointer-events-none">
+                <i class="ph-bold ph-chart-pie-slice text-3xl mb-2 opacity-30"></i>
+                <span class="text-[0.65rem] font-bold uppercase tracking-widest opacity-50 text-center">Nenhuma missão<br>forjada ainda</span>
+            </div>
+            {% else %}
+            <!-- Gráfico Chart JS -->
+            <canvas id="kpiCategorias"></canvas>
+            {% endif %}
+        </div>
+
+        <!-- Boss da Semana -->
+        <div class="bg-forge-800 rounded-xl p-6 border border-red-900/50 shadow-lg relative overflow-hidden group">
+            <div class="absolute top-0 right-0 p-4 opacity-10">
+                <i class="ph-fill ph-skull text-8xl text-red-500"></i>
+            </div>
+            <h3 class="flex items-center gap-2 text-xl font-bold text-red-400 mb-2">
+                <i class="ph-fill ph-fire"></i> Boss da Semana
+            </h3>
+            <p class="font-semibold text-lg mb-1 z-10 relative">{{ boss.nome }}</p>
+            <p class="text-xs text-gray-400 mb-4 z-10 relative">Derrote até {{ boss.data_fim|date:"d/m/Y" }}</p>
+            
+            <!-- Barra de Vida do Boss -->
+            <div class="w-full z-10 relative">
+                <div class="flex justify-between text-xs font-bold text-gray-400 mb-1">
+                    <span>HP: {{ boss.hp_atual }}</span>
+                    <span>Max: {{ boss.hp_maximo }}</span>
+                </div>
+                <div class="w-full bg-forge-900 rounded-full h-4 shadow-inner border border-forge-700">
+                    <div class="bg-gradient-to-r from-red-600 to-red-400 h-4 rounded-full progress-bar-transition shadow-[0_0_10px_rgba(239,68,68,0.6)]" style="width: {{ boss.progresso_hp }}%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quadro Kanban Horizontal Largo (Direita) -->
+    <div class="lg:col-span-3 space-y-6">
+        
+        <!-- Header da Sessão de Kanban -->
+        <div class="flex justify-between items-center glass-panel rounded-xl p-4 border-l-4 border-l-forge-accent">
+            <h2 class="text-xl font-bold flex items-center gap-2">
+                <i class="ph-fill ph-kanban text-forge-accent"></i> Quadro de Missões da Guilda
+            </h2>
+            <span class="text-xs text-gray-400 font-bold bg-black/30 px-3 py-1 rounded-full"><i class="ph-bold ph-mouse"></i> Arraste os cards para avançar</span>
+        </div>
+
+        <!-- Quadro Kanban (Grid de 4 Colunas) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start pb-10">
+            
+            <!-- Coluna: ABERTA -->
+            <div class="glass-panel p-3 rounded-lg min-h-[500px] flex flex-col border-t-2 border-t-gray-500 shadow-xl">
+                <h3 class="text-xs font-black text-gray-300 uppercase tracking-widest flex items-center gap-2 border-b border-white/10 pb-2 mb-3"><div class="w-3 h-3 rounded-full bg-gray-500"></div> Backlog <span class="bg-black/30 px-2 rounded ml-auto">{{ tarefas_todo.count }}</span></h3>
+                <div id="col-ABERTA" class="flex-1 flex flex-col gap-3 task-list" data-status="ABERTA">
+                    {% for tarefa in tarefas_todo %}
+                        {% include "includes/tarefa_card.html" with tarefa=tarefa %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Coluna: ANDAMENTO -->
+            <div class="glass-panel p-3 rounded-lg min-h-[500px] flex flex-col border-t-2 border-t-yellow-500 shadow-xl">
+                <h3 class="text-xs font-black text-yellow-300 uppercase tracking-widest flex items-center gap-2 border-b border-white/10 pb-2 mb-3"><div class="w-3 h-3 rounded-full bg-yellow-500 glow-pulse"></div> Em Batalha <span class="bg-black/30 text-white px-2 rounded ml-auto">{{ tarefas_doing.count }}</span></h3>
+                <div id="col-ANDAMENTO" class="flex-1 flex flex-col gap-3 task-list" data-status="ANDAMENTO">
+                    {% for tarefa in tarefas_doing %}
+                        {% include "includes/tarefa_card.html" with tarefa=tarefa %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Coluna: AGUARDANDO -->
+            <div class="glass-panel p-3 rounded-lg min-h-[500px] flex flex-col border-t-2 border-t-blue-500 shadow-xl">
+                <h3 class="text-xs font-black text-blue-300 uppercase tracking-widest flex items-center gap-2 border-b border-white/10 pb-2 mb-3"><div class="w-3 h-3 rounded-full bg-blue-500"></div> Em Pausa <span class="bg-black/30 text-white px-2 rounded ml-auto">{{ tarefas_review.count }}</span></h3>
+                <div id="col-AGUARDANDO" class="flex-1 flex flex-col gap-3 task-list" data-status="AGUARDANDO">
+                    {% for tarefa in tarefas_review %}
+                        {% include "includes/tarefa_card.html" with tarefa=tarefa %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Coluna: CONCLUIDO -->
+            <div class="glass-panel p-3 rounded-lg min-h-[500px] flex flex-col border-t-2 border-t-forge-success shadow-xl relative">
+                <h3 class="text-xs font-black text-green-300 uppercase tracking-widest flex items-center gap-2 border-b border-white/10 pb-2 mb-3"><div class="w-3 h-3 rounded-full bg-forge-success"></div> Feito <span class="text-[0.6rem] font-medium opacity-50 ml-1">(Limité5)</span></h3>
+                <div id="col-CONCLUIDA" class="flex-1 flex flex-col gap-3 task-list relative" data-status="CONCLUIDA">
+                    {% for tarefa in tarefas_done %}
+                        {% include "includes/tarefa_card.html" with tarefa=tarefa %}
+                    {% endfor %}
+                </div>
+                <!-- Histórico Link -->
+                <div class="mt-4 pt-3 border-t border-white/10 text-center">
+                    <a href="{% url 'relatorio' %}" class="text-[0.7rem] uppercase font-bold text-gray-500 hover:text-white transition flex items-center justify-center gap-1 group">
+                        <i class="ph-bold ph-calendar-check group-hover:text-forge-success transition"></i> Ver Histórico Completo
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- Sortable.js (Kanban Drag and Drop Engine) -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+<!-- Render Chart.js e Sortable -->
+{{ kpi.labels|json_script:"labels-data" }}
+{{ kpi.data|json_script:"chart-data" }}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        
+        // ================= KANBAN INIT =================
+        const columns = document.querySelectorAll('.task-list');
+        columns.forEach(col => {
+            new Sortable(col, {
+                group: 'kanban', // set both lists to same group
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                dragClass: 'sortable-drag',
+                onEnd: function (evt) {
+                    const itemEl = evt.item; // dragged HTMLElement
+                    const toList = evt.to;    // target list
+                    
+                    const taskId = itemEl.getAttribute('data-id');
+                    const newStatus = toList.getAttribute('data-status');
+                    
+                    // Dispara chamada AJAX para o Django
+                    fetch(`/tarefa/${taskId}/status/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: `status=${newStatus}`
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if(data.success && newStatus === 'CONCLUIDA'){
+                            // Toca um feedback ou atualiza a pag (opcional)
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Inimigo Derrotado!',
+                                text: 'XP Acumulado na Forja!',
+                                timer: 1500,
+                                showConfirmButton: false,
+                                background: '#1f2937', color: '#fff'
+                            });
+                        }
+                    });
+                },
+            });
+        });
+
+        // ================= CHART INIT =================
+        const labelsData = JSON.parse(document.getElementById('labels-data').textContent);
+        const chartData = JSON.parse(document.getElementById('chart-data').textContent);
+        const canvas = document.getElementById('kpiCategorias');
+
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            const rootAccentRgb = getComputedStyle(document.documentElement).getPropertyValue('--forge-accent-rgb').trim() || '245 158 11';
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labelsData,
+                    datasets: [{
+                        label: 'Volume de Quests',
+                        data: chartData,
+                        backgroundColor: [
+                            `rgb(${rootAccentRgb} / 0.8)`, // Dynamic Accent
+                            'rgba(16, 185, 129, 0.8)', // Success/Green
+                            'rgba(59, 130, 246, 0.8)', // Blue
+                            'rgba(239, 68, 68, 0.8)', // Danger/Red
+                            'rgba(139, 92, 246, 0.8)'  // Purple
+                        ],
+                        borderWidth: 1,
+                        borderColor: 'rgba(255,255,255,0.1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { 
+                            display: true,
+                            position: 'right',
+                            labels: {
+                                color: '#9ca3af',
+                                font: { size: 10, family: "'Inter', sans-serif" },
+                                boxWidth: 12
+                            }
+                        },
+                        tooltip: { bodyFont: {family: "'Inter', sans-serif"} }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
